@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Metal Detector Game WASD</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #87CEEB; }
+  #score { position: absolute; top: 10px; right: 10px; font-size: 24px; font-family: sans-serif; background: white; padding: 5px 10px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div id="score">Puan: 0</div>
+<canvas id="game" width="900" height="500"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const c = canvas.getContext('2d');
+
+let score = 0;
+
+// Child figure
+const kid = { x: 100, y: 350, w: 50, h: 100 };
+
+// Detector
+let detector = { x: kid.x + 40, y: kid.y + 40, r: 0 };
+
+// WASD movement
+let keys = { w:false, a:false, s:false, d:false };
+window.addEventListener('keydown', e => {
+  let k = e.key.toLowerCase();
+  if(keys[k] !== undefined) keys[k] = true;
+});
+window.addEventListener('keyup', e => {
+  let k = e.key.toLowerCase();
+  if(keys[k] !== undefined) keys[k] = false;
+});
+
+// Underground items
+let items = [
+  { x: 400, y: 430, w: 30, h: 30, found: false },
+  { x: 600, y: 430, w: 30, h: 30, found: false },
+  { x: 750, y: 430, w: 30, h: 30, found: false }
+];
+
+function drawKid() {
+  c.fillStyle = '#000';
+  // body
+  c.fillRect(kid.x, kid.y, kid.w, kid.h);
+  // head
+  c.beginPath();
+  c.arc(kid.x + kid.w/2, kid.y - 20, 20, 0, Math.PI*2);
+  c.fill();
+}
+
+function drawDetector() {
+  c.fillStyle = '#444';
+  c.fillRect(detector.x, detector.y, 60, 10);
+
+  // green waves
+  detector.r += 1;
+  c.strokeStyle = 'lime';
+  c.beginPath();
+  c.arc(detector.x + 60, detector.y + 5, detector.r, 0, Math.PI * 2);
+  c.stroke();
+  if(detector.r > 300) detector.r = 0;
+}
+
+function drawItems() {
+  items.forEach(item => {
+    if(!item.found) {
+      c.fillStyle = '#8B4513';
+      c.fillRect(item.x, item.y, item.w, item.h);
+    }
+  });
+}
+
+function detect() {
+  items.forEach(item => {
+    let dx = (detector.x + 60) - (item.x + item.w/2);
+    let dy = (detector.y + 5) - (item.y + item.h/2);
+    let dist = Math.sqrt(dx*dx + dy*dy);
+    if(dist < detector.r && !item.found){
+      item.found = true;
+      score++;
+      document.getElementById('score').innerText = `Puan: ${score}`;
+    }
+  });
+
+  // move found items to kid
+  items.forEach(item => {
+    if(item.found && item.x !== kid.x + 60){
+      item.x -= (item.x - (kid.x + 60)) * 0.08;
+      item.y -= (item.y - (kid.y + 20)) * 0.08;
+    }
+  });
+}
+
+function loop() {
+  // WASD movement
+  if(keys.w && kid.y > 200) kid.y -= 3;
+  if(keys.s && kid.y < canvas.height - kid.h) kid.y += 3;
+  if(keys.a && kid.x > 0) kid.x -= 3;
+  if(keys.d && kid.x < canvas.width - kid.w) kid.x += 3;
+
+  // update detector position
+  detector.x = kid.x + 40;
+  detector.y = kid.y + 40;
+
+  // draw
+  c.clearRect(0,0,canvas.width,canvas.height);
+  drawKid();
+  drawDetector();
+  drawItems();
+  detect();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
